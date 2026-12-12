@@ -59,9 +59,10 @@ export async function processRegistration(
 
     const turnstile = await verifyTurnstile(turnstileToken, ip);
     if (!turnstile.success) {
+      const codeInfo = turnstile.errorCodes.length ? ` (${turnstile.errorCodes.join(', ')})` : '';
       return {
         status: 403,
-        body: { error: 'Bot verification failed. Please retry the check.' },
+        body: { error: `Bot verification failed${codeInfo}. Please retry the check.` },
       };
     }
 

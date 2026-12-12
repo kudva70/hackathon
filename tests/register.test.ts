@@ -92,6 +92,7 @@ test('processRegistration returns 403 when Turnstile fails', async () => {
     verifyTurnstile: async () => ({ success: false, errorCodes: ['invalid-input-response'] }),
   });
   assert.equal(res.status, 403);
+  assert.match(String(res.body.error), /invalid-input-response/);
 });
 
 test('processRegistration retries ID collision and returns 201 with registrationId and createdAt', async () => {

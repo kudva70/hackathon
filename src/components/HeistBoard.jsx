@@ -10,9 +10,15 @@ export default function HeistBoard() {
   const box = useRef(), path = useRef()
   useEffect(() => {
     const el = box.current
+    if (!el || !path.current) return
     let L = 1, prog = 0
-    const paint = () => { path.current.style.strokeDashoffset = L * (1 - prog) }
+    const paint = () => {
+      if (!path.current) return
+      path.current.style.strokeDashoffset = L * (1 - prog)
+    }
     const draw = () => {
+      const svgPath = path.current
+      if (!el || !svgPath) return
       const b = el.getBoundingClientRect(), ox = el.clientLeft, oy = el.clientTop
       const notes = [...el.querySelectorAll('.note')]
       const pts = notes.map((n) => { const r = n.querySelector('.pin-dot').getBoundingClientRect(); return [r.left - b.left - ox + r.width / 2, r.top - b.top - oy + r.height / 2] })
@@ -31,8 +37,9 @@ export default function HeistBoard() {
           d += ` L${ex} ${q[1]} L${ex} ${p[1]} L${p[0]} ${p[1]}`
         } else d += ` Q${(q[0] + p[0]) / 2} ${(q[1] + p[1]) / 2 + 46} ${p[0]} ${p[1]}`
       })
-      path.current.setAttribute('d', d)
-      L = path.current.getTotalLength(); path.current.style.strokeDasharray = L; paint()
+      if (!d) return
+      svgPath.setAttribute('d', d)
+      L = svgPath.getTotalLength(); svgPath.style.strokeDasharray = L; paint()
     }
     const st = ScrollTrigger.create({ trigger: el, start: 'top 75%', end: 'bottom 55%', scrub: true, onUpdate: (s) => { prog = s.progress; paint() } })
     const ro = new ResizeObserver(draw); ro.observe(el)   // redraw when photos load or the window resizes

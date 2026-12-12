@@ -92,15 +92,23 @@ function Cursor() {
   return <div ref={r} className="cursor" />
 }
 
-/* ---------- loader (3D GTA 6 police pursuit) ---------- */
+/* ---------- loader (cinematic intro video + deduplicated 0-100% progress) ---------- */
 function Loader({ exiting, onDone }) {
   const [p, setP] = useState(0)
   const [tip, setTip] = useState(TIPS[0])
+  const [reduceMotion, setReduceMotion] = useState(false)
+  const videoRef = useRef()
 
   useEffect(() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) {
+      setReduceMotion(true)
+      videoRef.current?.pause()
+    }
     setTip(TIPS[Math.floor(Math.random() * TIPS.length)])
     const files = ['car.webp', 'hero.webp', 'char_a.webp', 'char_b.webp', 'palm_left.webp', 'palm_right.webp', 'sticker_24hrs.webp', 'vault.webp']
-    let active = true, n = 0, done = false
+    const seen = new Set()
+    let active = true, done = false
     const start = Date.now()
     let finishTimer = null
 
@@ -108,26 +116,27 @@ function Loader({ exiting, onDone }) {
       if (!active || done) return
       done = true
       setP(100)
-      // Keep the 3D police cruiser on screen until assets finish & pursuit entry completes
-      const wait = Math.max(450, 2100 - (Date.now() - start))
+      const wait = Math.max(400, 3200 - (Date.now() - start))
       finishTimer = setTimeout(() => { if (active) onDone() }, wait)
     }
 
-    const hit = () => {
-      if (!active) return
-      n++
-      setP(Math.round((n / files.length) * 100))
-      if (n >= files.length) finish()
+    const hit = (f) => {
+      if (!active || done || seen.has(f)) return
+      seen.add(f)
+      const pct = Math.min(100, Math.round((seen.size / files.length) * 100))
+      setP(pct)
+      if (seen.size >= files.length) finish()
     }
 
     files.forEach((f) => {
       const i = new Image()
-      i.onload = i.onerror = hit
+      i.onload = () => hit(f)
+      i.onerror = () => hit(f)
       i.src = IMG(f)
-      if (i.complete) hit()
+      if (i.complete) hit(f)
     })
 
-    const safety = setTimeout(finish, 7000)
+    const safety = setTimeout(finish, 7500)
     return () => {
       active = false
       clearTimeout(safety)
@@ -138,56 +147,36 @@ function Loader({ exiting, onDone }) {
   const stars = Math.min(5, Math.max(1, Math.ceil((p / 100) * 5)))
   return (
     <div className={`loader ${exiting ? 'exit' : ''}`} role="status" aria-label="Loading Leonida assets">
-      <div className="siren-wash" aria-hidden="true" />
+      <video
+        ref={videoRef}
+        className="loader-video"
+        src="/video/intro.mp4"
+        autoPlay={!reduceMotion}
+        muted
+        playsInline
+        preload="auto"
+      />
+      <div className="loader-vignette" aria-hidden="true" />
+
       <div className="loader-hud">
-        <span className="mono vcpd"><i />VCPD INTERCEPTOR // HOT PURSUIT</span>
+        <span className="mono vcpd"><i />LEONIDA // ENTERING VICE CITY</span>
         <div className="wanted" aria-label={`Wanted level ${stars} of 5`}>
           {[1, 2, 3, 4, 5].map((s) => <b key={s} className={s <= stars ? 'on' : ''}>★</b>)}
         </div>
       </div>
 
-      <div className="chase-stage" aria-hidden="true">
-        <div className="road-3d"><div className="road-dashes" /></div>
-
-        <div className="mustang-wrap">
-          <div className="road-shadow" />
-          <svg viewBox="0 0 260 118" className="mustang-svg">
-            <ellipse cx="130" cy="100" rx="108" ry="12" fill="rgba(0,0,0,0.65)" />
-            <path d="M22 72 L38 48 L92 26 L168 24 L214 44 L244 52 L248 78 L18 82 Z" fill="#1b1329" stroke="#ff4f8b" strokeWidth="2.5" />
-            <path d="M88 30 L162 28 L194 46 L76 48 Z" fill="#2f2448" />
-            <path d="M24 54 L46 46 L42 64 L20 66 Z" fill="#ff2e63" />
-            <rect x="24" y="54" width="6" height="11" rx="1.5" fill="#ff9a3c" />
-            <rect x="33" y="52" width="6" height="12" rx="1.5" fill="#ff2448" />
-            <rect x="42" y="50" width="6" height="12" rx="1.5" fill="#ff2448" />
-            <path d="M210 42 L246 38 L240 46 L206 46 Z" fill="#ff4f8b" />
-            <circle cx="72" cy="84" r="18" fill="#090811" stroke="#ffd36b" strokeWidth="3.5" />
-            <circle cx="196" cy="82" r="17" fill="#090811" stroke="#ffd36b" strokeWidth="3.5" />
-          </svg>
-          <div className="tail-streak" />
+      <div className="loader-dock">
+        <div className="loader-title-row">
+          <h1 className="grad">{C.name}</h1>
+          <b className="loader-pct">{p}%</b>
         </div>
-
-        <div className="cop-wrap">
-          <div className="cop-headlight" />
-          <svg viewBox="0 0 240 116" className="cop-svg">
-            <ellipse cx="120" cy="98" rx="98" ry="11" fill="rgba(0,0,0,0.7)" />
-            <rect x="96" y="14" width="20" height="8" rx="2" className="siren-r" />
-            <rect x="118" y="14" width="20" height="8" rx="2" className="siren-b" />
-            <path d="M20 72 L36 46 L82 26 L154 24 L196 42 L226 52 L224 78 L16 78 Z" fill="#14192b" stroke="#7ea2ff" strokeWidth="2.5" />
-            <path d="M80 29 L148 28 L178 44 L72 45 Z" fill="#2c3e68" />
-            <path d="M82 48 L154 47 L160 72 L76 72 Z" fill="#f3f6ff" />
-            <polygon points="118,52 126,57 122,67 114,67 110,57" fill="#ffd36b" />
-            <rect x="14" y="60" width="12" height="14" rx="2" fill="#0b0d17" stroke="#9db6ff" strokeWidth="2" />
-            <circle cx="62" cy="80" r="16" fill="#080910" stroke="#9fb4ff" strokeWidth="3.5" />
-            <circle cx="178" cy="79" r="16" fill="#080910" stroke="#9fb4ff" strokeWidth="3.5" />
-          </svg>
+        <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p}>
+          <i style={{ width: `${Math.min(100, p)}%` }} />
         </div>
-      </div>
-
-      <div className="loader-foot">
-        <h1 className="grad">{C.name}</h1>
-        <div className="bar"><i style={{ width: p + '%' }} /></div>
-        <div className="lrow"><span>LOADING LEONIDA ASSETS</span><b>{p}%</b></div>
-        <p className="loader-tip">{tip}</p>
+        <div className="lrow">
+          <span>LOADING LEONIDA ASSETS</span>
+          <span className="loader-tip">{tip}</span>
+        </div>
       </div>
     </div>
   )

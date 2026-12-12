@@ -14,7 +14,7 @@ export async function verifyTurnstileToken(
   token: string,
   ip: string | null,
 ): Promise<{ success: boolean; errorCodes: string[] }> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) {
     throw new ConfigError('TURNSTILE_SECRET_KEY is not configured');
   }
@@ -38,8 +38,12 @@ export async function verifyTurnstileToken(
   }
 
   const data = (await res.json()) as TurnstileVerifyResponse;
+  const errorCodes = data['error-codes'] ?? [];
+  if (!data.success) {
+    console.warn('Turnstile verification failed:', errorCodes);
+  }
   return {
     success: Boolean(data.success),
-    errorCodes: data['error-codes'] ?? [],
+    errorCodes,
   };
 }

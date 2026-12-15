@@ -22,19 +22,24 @@ declare global {
 }
 
 interface TurnstileWidgetProps {
+  siteKey?: string;
   onToken: (token: string) => void;
   resetSignal: number;
 }
 
 const SCRIPT_ID = 'cf-turnstile-script';
 
-export default function TurnstileWidget({ onToken, resetSignal }: TurnstileWidgetProps) {
+export default function TurnstileWidget({
+  siteKey: siteKeyProp,
+  onToken,
+  resetSignal,
+}: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
 
-  const siteKey = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
+  const siteKey = (siteKeyProp ?? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return;
@@ -92,7 +97,7 @@ export default function TurnstileWidget({ onToken, resetSignal }: TurnstileWidge
   if (!siteKey) {
     return (
       <div className="reg-alert">
-        Turnstile site key missing (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
+        Turnstile site key missing (`TURNSTILE_SITE_KEY` or `NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
       </div>
     );
   }
